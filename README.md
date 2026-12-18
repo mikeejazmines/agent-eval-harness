@@ -1,8 +1,12 @@
 # agent-eval-harness
 
-A regression-gated **eval suite for LLM agents**. It runs 40 realistic agent tasks, scores every
-answer with **rule-based checks + an LLM-as-judge rubric**, renders a **comparison table across
-models and prompt variants**, and **fails the CI build when quality drops** against a committed
+[![CI](https://github.com/mikeejazmines/agent-eval-harness/actions/workflows/ci.yml/badge.svg)](https://github.com/mikeejazmines/agent-eval-harness/actions/workflows/ci.yml)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](pyproject.toml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+
+A lightweight, regression-gated **eval suite for LLM agents**. It runs 40 realistic agent tasks,
+scores every answer with **rule-based checks + an LLM-as-judge rubric**, renders a **comparison
+table across models and prompt variants**, and **fails CI when quality drops** against a committed
 baseline.
 
 The default path is fully offline, deterministic and costs $0. It uses fixture-backed mock and
@@ -279,6 +283,12 @@ To improve on purpose, run `agent-eval baseline ...`, review the JSON diff in th
 - Cost and latency columns in the comparison table from provider usage metadata.
 - Parallel execution and response caching for large suites.
 - HTML report and trend charts across baselines.
+
+## Contributing & AI-assisted development
+
+This repository is designed to be easy for both humans and coding agents to work in.
+See [`AGENTS.md`](AGENTS.md) for the repo map, invariants, step-by-step recipes (adding cases,
+checks, providers, or prompt variants), and the verification checklist.
 
 ## License
 

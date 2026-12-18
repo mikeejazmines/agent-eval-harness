@@ -99,7 +99,9 @@ def cmd_run(args: argparse.Namespace) -> int:
         runs.append(run)
     md = render_markdown(runs, title=args.title, note=DEMO_NOTE if args.demo_note else None)
     (out / "report.md").write_text(md, encoding="utf-8")
-    (out / "summary.json").write_text(json.dumps(summary_json(runs), indent=2) + "\n")
+    (out / "summary.json").write_text(
+        json.dumps(summary_json(runs), indent=2) + "\n", encoding="utf-8"
+    )
     print(f"report -> {out / 'report.md'}")
     if args.fail_under is not None and any(r.aggregate < args.fail_under for r in runs):
         print(f"aggregate below --fail-under {args.fail_under}", file=sys.stderr)

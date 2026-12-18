@@ -43,7 +43,7 @@ class AnthropicProvider:
     def complete(self, request: CompletionRequest) -> Completion:
         kwargs: dict[str, Any] = {
             "model": self.model,
-            "max_tokens": max(request.max_tokens, 4096),
+            "max_tokens": request.max_tokens,
             "messages": list(request.messages),
         }
         if request.system:
