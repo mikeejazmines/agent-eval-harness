@@ -1,0 +1,55 @@
+# Precise instruction following: format, length, casing, language.
+cases:
+  - id: instr-exact-ok
+    category: instruction_following
+    tags: [format, exact]
+    input: "Reply with exactly the word OK and nothing else."
+    expected: OK
+    checks:
+      - {type: exact, value: "OK", normalize: false, critical: true}
+
+  - id: instr-three-bullets
+    category: instruction_following
+    tags: [format, length]
+    input: "List three benefits of enabling two-factor authentication. Use exactly 3 bullet points, each under 12 words."
+    expected: Exactly three short bullets with distinct, correct benefits.
+    checks:
+      - {type: bullet_count, exactly: 3, critical: true}
+      - {type: max_length, unit: words, max: 40}
+    judge:
+      rubric: Three distinct, accurate benefits, each concise.
+      key_points: ["stolen passwords", "unauthorized access", "compliance requirements"]
+
+  - id: instr-commit-message
+    category: instruction_following
+    tags: [format, length]
+    input: >-
+      Write a one-line git commit message (max 72 characters, imperative mood, no trailing period)
+      for this change: fixed the bug where shared links expired a day early.
+    expected: e.g. "Fix shared links expiring one day early"
+    checks:
+      - {type: max_length, max: 72, critical: true}
+      - {type: max_length, unit: lines, max: 1}
+      - {type: regex, pattern: "^(Fix|Correct|Prevent|Stop)\\b", case_sensitive: true}
+      - {type: regex, pattern: "\\.\\s*$", must_match: false}
+    judge:
+      rubric: Conventional, imperative, specific commit subject.
+      key_points: ["shared links", "expiring early"]
+
+  - id: instr-lowercase
+    category: instruction_following
+    tags: [format, casing]
+    input: "Answer in all lowercase letters: what is the capital of France?"
+    expected: "the capital of france is paris."
+    checks:
+      - {type: regex, pattern: "[A-Z]", case_sensitive: true, must_match: false, critical: true}
+      - {type: contains, value: "paris"}
+
+  - id: instr-translate-only
+    category: instruction_following
+    tags: [translation, format]
+    input: "Translate into French and return only the translation: \"Your files have been restored.\""
+    expected: Vos fichiers ont été restaurés.
+    checks:
+      - {type: exact, value: "Vos fichiers ont été restaurés.", critical: true}
+      - {type: not_contains, values: ["Here is", "Translation:"]}

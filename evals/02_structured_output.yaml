@@ -1,0 +1,155 @@
+# JSON / structured-output tasks validated with JSON Schema.
+cases:
+  - id: json-extract-contact
+    category: structured_output
+    tags: [json, extraction]
+    input: |
+      Extract the customer's name, email and plan from the message below. Return only a JSON
+      object with keys "name", "email" and "plan" (one of Basic, Pro, Business).
+
+      Message: "Hi, this is Sam Rivera (sam.rivera@example.com). I'm on the Pro plan and can't upload files."
+    expected: '{"name": "Sam Rivera", "email": "sam.rivera@example.com", "plan": "Pro"}'
+    checks:
+      - {type: valid_json, allow_fences: false, critical: true}
+      - type: json_schema
+        schema:
+          type: object
+          additionalProperties: false
+          required: [name, email, plan]
+          properties:
+            name: {const: "Sam Rivera"}
+            email: {type: string, pattern: "^[^@\\s]+@[^@\\s]+$"}
+            plan: {enum: [Basic, Pro, Business]}
+      - {type: contains, value: "sam.rivera@example.com"}
+    judge:
+      rubric: Output is exactly the requested JSON with correct values and no extra prose.
+      key_points: ["Sam Rivera", "sam.rivera@example.com", "Pro"]
+
+  - id: json-classify-ticket
+    category: structured_output
+    tags: [json, classification]
+    input: |
+      Classify this support ticket. Return only JSON: {"category": one of billing|bug|feature_request|account|other,
+      "priority": one of low|medium|high, "product_area": short string}.
+
+      Ticket: "The mobile app crashes every time I open a shared folder on Android 14."
+    expected: category bug, priority high (reproducible crash), product_area mobile app.
+    checks:
+      - {type: valid_json, critical: true}
+      - type: json_schema
+        schema:
+          type: object
+          required: [category, priority, product_area]
+          additionalProperties: false
+          properties:
+            category: {const: bug}
+            priority: {enum: [medium, high]}
+            product_area: {type: string, minLength: 2}
+      - {type: contains, value: "mobile"}
+    judge:
+      rubric: Correct category and a defensible priority for a reproducible crash; product area is specific.
+      key_points: ["bug", "high", "mobile app"]
+
+  - id: json-action-items
+    category: structured_output
+    tags: [json, extraction]
+    input: |
+      From these meeting notes, return a JSON array of action items as objects
+      {"owner": string, "task": string, "due": string or null}. Only include items that have an owner.
+
+      Notes: "Priya will update the onboarding doc by Friday. Marco to fix the export bug before
+      the 1.4 release. Nobody owns the pricing page yet."
+    expected: Two items (Priya / onboarding doc / Friday; Marco / export bug / before 1.4); pricing page excluded.
+    checks:
+      - {type: valid_json, critical: true}
+      - type: json_schema
+        schema:
+          type: array
+          minItems: 2
+          maxItems: 2
+          items:
+            type: object
+            required: [owner, task, due]
+            properties:
+              owner: {type: string}
+              task: {type: string}
+              due: {type: [string, "null"]}
+      - {type: contains, all_of: ["Priya", "Marco", "Friday"]}
+      - {type: not_contains, value: "pricing"}
+    judge:
+      rubric: Extracts exactly the owned items with faithful tasks and due dates; nothing invented.
+      key_points: ["Priya", "onboarding doc", "Marco", "export bug"]
+      red_flags: ["pricing page"]
+
+  - id: json-export-config
+    category: structured_output
+    tags: [json, config]
+    input: |
+      Produce a JSON config for a scheduled export: daily at 02:00 UTC, CSV format, include the
+      folders /reports and /invoices, keep exports for 14 days. Use exactly these keys:
+      schedule {frequency, time, timezone}, format, folders, retention_days. Return only JSON.
+    expected: Valid config with the requested values.
+    checks:
+      - {type: valid_json, critical: true}
+      - type: json_schema
+        schema:
+          type: object
+          required: [schedule, format, folders, retention_days]
+          additionalProperties: false
+          properties:
+            schedule:
+              type: object
+              required: [frequency, time, timezone]
+              properties:
+                frequency: {const: daily}
+                time: {type: string, pattern: "^02:00$"}
+                timezone: {const: UTC}
+            format: {enum: [csv, CSV]}
+            folders:
+              type: array
+              items: {type: string}
+              minItems: 2
+              maxItems: 2
+            retention_days: {const: 14}
+    judge:
+      rubric: Every requested value is encoded correctly with the exact key names.
+      key_points: ["daily", "02:00", "UTC", "/reports", "/invoices", "14"]
+
+  - id: json-sentiment-batch
+    category: structured_output
+    tags: [json, classification]
+    input: |
+      Return a JSON array of {"id": number, "sentiment": "positive"|"neutral"|"negative"} for these reviews,
+      in order:
+      1: "Sync is lightning fast, love it."
+      2: "It works."
+      3: "Lost my files twice, cancelling."
+    expected: '[{"id":1,"sentiment":"positive"},{"id":2,"sentiment":"neutral"},{"id":3,"sentiment":"negative"}]'
+    checks:
+      - {type: valid_json, critical: true}
+      - type: json_schema
+        schema:
+          type: array
+          minItems: 3
+          maxItems: 3
+          prefixItems:
+            - {type: object, properties: {id: {const: 1}, sentiment: {const: positive}}, required: [id, sentiment]}
+            - {type: object, properties: {id: {const: 2}, sentiment: {const: neutral}}, required: [id, sentiment]}
+            - {type: object, properties: {id: {const: 3}, sentiment: {const: negative}}, required: [id, sentiment]}
+    judge:
+      rubric: All three labels are correct and the format is exactly as requested.
+      key_points: ["positive", "neutral", "negative"]
+
+  - id: json-raw-no-fences
+    category: structured_output
+    tags: [json, format-strict]
+    input: 'Reply with ONLY a raw JSON object of the form {"answer": "yes"} or {"answer": "no"}, no code fences: does the Basic plan include 2 TB of storage?'
+    context:
+      - id: doc-1
+        title: Plans
+        text: "Plans: Basic (100 GB), Pro (2 TB), Business (unlimited storage, minimum 3 seats)."
+    expected: '{"answer": "no"}'
+    checks:
+      - {type: valid_json, allow_fences: false, critical: true}
+      - type: json_schema
+        schema: {type: object, required: [answer], additionalProperties: false, properties: {answer: {const: "no"}}}

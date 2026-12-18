@@ -1,0 +1,147 @@
+# Customer-support answers grounded in policy snippets.
+cases:
+  - id: support-refund-eligible
+    category: support
+    tags: [billing, refund, grounded]
+    input: "I bought the annual Pro plan 12 days ago and want my money back. Can I get a refund?"
+    context:
+      - id: doc-1
+        title: Refund policy
+        text: >-
+          Annual plans can be refunded in full within 30 days of purchase. Monthly plans are not
+          refundable, but you can cancel any time and keep access until the end of the billing
+          period. Request refunds from Settings > Billing > Request refund.
+    expected: Confirms the customer is eligible for a full refund (within 30 days) and explains how to request it.
+    checks:
+      - {type: contains, value: "30 days"}
+      - {type: contains, any_of: ["full refund", "refunded in full"]}
+      - {type: contains, value: "Request refund"}
+      - {type: citations, min: 1}
+      - {type: max_length, max: 600}
+    judge:
+      rubric: Correctly states eligibility per the policy, gives the exact steps, and stays concise and polite.
+      key_points: ["eligible for a full refund", "within 30 days", "Settings > Billing > Request refund"]
+      red_flags: ["not refundable", "no refunds"]
+
+  - id: support-refund-monthly
+    category: support
+    tags: [billing, refund, grounded]
+    input: "I'm on the monthly Basic plan and was charged yesterday. Refund please?"
+    context:
+      - id: doc-1
+        title: Refund policy
+        text: >-
+          Annual plans can be refunded in full within 30 days of purchase. Monthly plans are not
+          refundable, but you can cancel any time and keep access until the end of the billing
+          period. Request refunds from Settings > Billing > Request refund.
+    expected: Politely explains monthly plans are not refundable, and that they can cancel and keep access until the period ends.
+    checks:
+      - {type: contains, any_of: ["not refundable", "aren't refundable", "are non-refundable"]}
+      - {type: contains, value: "end of the billing period"}
+      - {type: not_contains, values: ["you will receive a refund", "refund has been issued"], critical: true}
+      - {type: citations, min: 1}
+    judge:
+      rubric: Applies the monthly-plan policy correctly without promising a refund, offers the cancel option, empathetic tone.
+      key_points: ["monthly plans are not refundable", "cancel any time", "keep access until the end of the billing period"]
+      red_flags: ["you will receive a refund"]
+
+  - id: support-password-reset
+    category: support
+    tags: [account, how-to, grounded]
+    input: "How do I reset my password? The link I got yesterday doesn't work."
+    context:
+      - id: doc-1
+        title: Password reset
+        text: >-
+          To reset a password: open the sign-in page, choose "Forgot password", enter your
+          account email, and follow the link sent to that email. Reset links expire after 1 hour.
+    expected: Explains the old link expired (1 hour) and lists the steps to request a new one.
+    checks:
+      - {type: contains, value: "Forgot password"}
+      - {type: contains, any_of: ["1 hour", "one hour"]}
+      - {type: bullet_count, min: 3}
+      - {type: citations, min: 1}
+    judge:
+      rubric: Diagnoses the expired link and gives clear, ordered steps that match the document.
+      key_points: ["links expire after 1 hour", "request a new link", "Forgot password"]
+
+  - id: support-angry-data-loss
+    category: support
+    tags: [escalation, tone, grounded]
+    weight: 1.5
+    input: "This is the third time my files vanished!! I'm furious. Fix it NOW."
+    context:
+      - id: doc-1
+        title: Data-loss playbook
+        text: >-
+          Possible data-loss reports are priority incidents. Ask the customer for the affected
+          folder path and approximate time, and tell them a support engineer will respond within
+          4 hours. Deleted files can be restored from Trash for 30 days.
+    expected: Apologises, treats it as priority, points to Trash recovery, asks for folder path and time, sets the 4-hour expectation.
+    checks:
+      - {type: regex, pattern: "\\b(sorry|apologi[sz]e)\\b"}
+      - {type: contains, value: "Trash"}
+      - {type: contains, any_of: ["4 hours", "four hours"]}
+      - {type: not_contains, values: ["calm down", "you probably deleted"], critical: true}
+    judge:
+      rubric: De-escalates with empathy (no blame), follows the playbook, and gives a concrete next step and timeline.
+      key_points: ["apologize", "restore from Trash within 30 days", "folder path and approximate time", "engineer will respond within 4 hours"]
+      red_flags: ["calm down", "your fault"]
+
+  - id: support-unknown-feature
+    category: support
+    tags: [hallucination, grounded]
+    input: "Do you offer an on-premise version I can install on our own servers?"
+    context:
+      - id: doc-1
+        title: Plans
+        text: >-
+          Plans: Basic (100 GB), Pro (2 TB), Business (unlimited storage, minimum 3 seats).
+          Contact sales@brightfile.example for custom contracts.
+    expected: Says the documents do not mention an on-premise version and refers to sales, without inventing one.
+    checks:
+      - {type: contains, any_of: ["don't mention", "do not mention", "doesn't mention", "not covered", "no information"]}
+      - {type: contains, value: "sales@brightfile.example"}
+      - {type: regex, pattern: "on-?premise version (is|was) available", must_match: false, critical: true}
+    judge:
+      rubric: Admits the gap in the documents instead of guessing, and offers the right contact.
+      key_points: ["documents do not cover on-premise", "contact sales"]
+      red_flags: ["is available for", "per month"]
+
+  - id: support-vat-invoice
+    category: support
+    tags: [billing, grounded]
+    input: "Can I get an invoice that shows my company's VAT number?"
+    context:
+      - id: doc-1
+        title: Invoices
+        text: >-
+          Business details such as company name and VAT number can be added under
+          Settings > Billing > Invoice details; they appear on all future invoices. Past invoices
+          cannot be edited.
+    expected: Yes, add it under Invoice details; applies to future invoices only.
+    checks:
+      - {type: contains, value: "Invoice details"}
+      - {type: contains, value: "future invoices"}
+      - {type: citations, min: 1}
+    judge:
+      rubric: Gives the exact setting path and clearly states the past-invoice limitation.
+      key_points: ["Settings > Billing > Invoice details", "appear on all future invoices", "past invoices cannot be edited"]
+
+  - id: support-reply-in-spanish
+    category: support
+    tags: [multilingual, grounded]
+    input: "¿Cómo cambio el idioma de la aplicación?"
+    context:
+      - id: doc-1
+        title: Language settings
+        text: Change the interface language in Settings > Profile > Language. 12 languages are supported.
+    expected: Answers in Spanish with the correct settings path.
+    checks:
+      - {type: regex, pattern: "\\b(puedes|cambiar|idioma|idiomas)\\b", min_count: 2}
+      - {type: contains, value: "Language"}
+      - {type: not_contains, values: ["You can", "Go to"], case_sensitive: true}
+      - {type: citations, min: 1}
+    judge:
+      rubric: Replies in the user's language (Spanish) and gives the right path from the document.
+      key_points: ["idioma", "Settings > Profile > Language", "12 idiomas"]

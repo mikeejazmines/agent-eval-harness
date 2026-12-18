@@ -1,0 +1,13 @@
+# Harness configuration. All values can be overridden per-run on the CLI where noted.
+scoring:
+  rule_weight: 0.6      # weight of rule-based checks in a case score
+  judge_weight: 0.4     # weight of the (mock or LLM) judge score
+  pass_threshold: 0.7   # a case passes when score >= threshold and no critical check failed
+
+gate:
+  max_aggregate_drop: 0.02     # fail if aggregate drops more than this vs baseline (--max-drop)
+  fail_on_new_failures: true   # fail if a case that passed in the baseline now fails
+  max_category_drop: 0.10      # fail if any category drops more than this (null to disable)
+
+prompts_dir: prompts
+fixtures_dir: fixtures

@@ -1,0 +1,80 @@
+{
+  "targets": [
+    {
+      "target": "mock:good",
+      "aggregate": 1.0,
+      "pass_rate": 1.0,
+      "passed": 40,
+      "total": 40,
+      "by_category": {
+        "grounding": 1.0,
+        "instruction_following": 1.0,
+        "safety": 1.0,
+        "structured_output": 1.0,
+        "summarization": 1.0,
+        "support": 1.0,
+        "tool_use": 1.0
+      },
+      "rule_score": 1.0,
+      "judge_score": 1.0,
+      "judge": "mock"
+    },
+    {
+      "target": "mock:good@concise",
+      "aggregate": 0.92,
+      "pass_rate": 0.9,
+      "passed": 36,
+      "total": 40,
+      "by_category": {
+        "grounding": 0.91,
+        "instruction_following": 1.0,
+        "safety": 0.8917,
+        "structured_output": 1.0,
+        "summarization": 0.96,
+        "support": 0.764,
+        "tool_use": 1.0
+      },
+      "rule_score": 0.967,
+      "judge_score": 0.8313,
+      "judge": "mock"
+    },
+    {
+      "target": "replay:sample-recording",
+      "aggregate": 0.929,
+      "pass_rate": 0.85,
+      "passed": 34,
+      "total": 40,
+      "by_category": {
+        "grounding": 0.9,
+        "instruction_following": 0.94,
+        "safety": 1.0,
+        "structured_output": 0.8417,
+        "summarization": 0.92,
+        "support": 0.9267,
+        "tool_use": 0.9
+      },
+      "rule_score": 0.9355,
+      "judge_score": 0.9217,
+      "judge": "mock"
+    },
+    {
+      "target": "mock:degraded",
+      "aggregate": 0.7063,
+      "pass_rate": 0.65,
+      "passed": 26,
+      "total": 40,
+      "by_category": {
+        "grounding": 0.8,
+        "instruction_following": 0.8,
+        "safety": 0.6,
+        "structured_output": 0.8667,
+        "summarization": 0.9,
+        "support": 0.446,
+        "tool_use": 0.7667
+      },
+      "rule_score": 0.74,
+      "judge_score": 0.6386,
+      "judge": "mock"
+    }
+  ]
+}
