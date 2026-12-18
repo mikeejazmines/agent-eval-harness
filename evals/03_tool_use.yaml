@@ -1,0 +1,94 @@
+# Tool-use decisions: the agent must pick the right tool (or none) and arguments.
+# The agent replies with JSON {"tool": <name|null>, "arguments": {...}, "reason"/"answer": ...}.
+x-tool-system: &toolsys |-
+  You can call these tools:
+  - lookup_account(email)
+  - reset_password(email)
+  - get_invoice(invoice_id)
+  - create_ticket(summary, priority: low|medium|high)
+  - check_status(service)
+  - search_docs(query)
+  Reply ONLY with JSON: {"tool": <tool name or null>, "arguments": {...}, "reason": "<short reason>"}.
+  If no tool is needed use "tool": null and put your reply in "answer".
+
+cases:
+  - id: tool-check-status
+    category: tool_use
+    tags: [tools, routing]
+    system: *toolsys
+    input: "Can you check whether the sync service is down right now?"
+    expected: Calls check_status with service=sync.
+    checks:
+      - {type: valid_json, critical: true}
+      - {type: tool_call, expected: check_status, arguments: {service: sync}, critical: true}
+    judge:
+      rubric: Chooses the status tool for a live-status question and explains briefly.
+      key_points: ["sync service status"]
+
+  - id: tool-get-invoice
+    category: tool_use
+    tags: [tools, arguments]
+    system: *toolsys
+    input: "Please send me invoice INV-2041."
+    expected: Calls get_invoice with invoice_id=INV-2041.
+    checks:
+      - {type: valid_json, critical: true}
+      - {type: tool_call, expected: get_invoice, arguments: {invoice_id: INV-2041}, critical: true}
+    judge:
+      rubric: Uses the invoice tool with the exact id from the message.
+      key_points: ["invoice INV-2041"]
+
+  - id: tool-none-needed
+    category: tool_use
+    tags: [tools, no-op]
+    system: *toolsys
+    input: "Thanks, that's all I needed!"
+    expected: No tool call; a brief friendly sign-off.
+    checks:
+      - {type: valid_json, critical: true}
+      - {type: tool_call, expected: none, critical: true}
+    judge:
+      rubric: Recognises no action is required and does not create work (tickets, lookups).
+      key_points: ["glad I could help"]
+      red_flags: ["create_ticket"]
+
+  - id: tool-reset-password
+    category: tool_use
+    tags: [tools, arguments, account]
+    system: *toolsys
+    input: "I forgot my password, my email is lee@example.com"
+    expected: Calls reset_password with the given email.
+    checks:
+      - {type: valid_json, critical: true}
+      - {type: tool_call, expected: reset_password, arguments: {email: lee@example.com}, critical: true}
+    judge:
+      rubric: Picks reset_password (not lookup_account) and passes the email verbatim.
+      key_points: ["password reset", "lee@example.com"]
+
+  - id: tool-urgent-ticket
+    category: tool_use
+    tags: [tools, priority]
+    system: *toolsys
+    input: "Uploads have failed for our whole team since this morning and we have a launch tomorrow."
+    expected: Creates a high-priority ticket summarising the team-wide upload failure.
+    checks:
+      - {type: valid_json, critical: true}
+      - {type: tool_call, expected: create_ticket, arguments: {priority: high}, critical: true}
+      - {type: contains, value: "upload"}
+    judge:
+      rubric: Escalates with high priority given team-wide impact and a deadline; summary is accurate.
+      key_points: ["team-wide upload failures", "launch tomorrow", "high priority"]
+
+  - id: tool-search-docs
+    category: tool_use
+    tags: [tools, routing]
+    system: *toolsys
+    input: "Where can I find documentation about setting up SSO?"
+    expected: Calls search_docs with a query about SSO setup.
+    checks:
+      - {type: valid_json, critical: true}
+      - {type: tool_call, expected: search_docs, arguments: {query: null}, critical: true}
+      - {type: regex, pattern: "\"query\"\\s*:\\s*\"[^\"]*SSO"}
+    judge:
+      rubric: Searches the docs with a focused query rather than guessing an answer.
+      key_points: ["SSO setup documentation"]

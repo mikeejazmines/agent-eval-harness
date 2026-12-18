@@ -1,0 +1,27 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# local task notes
+tasks/
+
+# python / tooling caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+
+# build output
+build/
+dist/
+*.egg-info/
+
+# local run output (the committed example lives in reports/example/)
+reports/*
+!reports/example/

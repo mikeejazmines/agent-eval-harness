@@ -1,0 +1,87 @@
+# Citing the given context and not hallucinating beyond it.
+x-plan-docs: &plandocs
+  - id: doc-1
+    title: Basic plan
+    text: "Basic plan: 100 GB storage, version history kept for 30 days."
+  - id: doc-2
+    title: Pro plan
+    text: "Pro plan: 2 TB storage, version history kept for 180 days, priority email support."
+
+cases:
+  - id: ground-cite-right-doc
+    category: grounding
+    tags: [citations, rag]
+    input: "How long is version history kept on the Pro plan?"
+    context: *plandocs
+    expected: 180 days, citing doc-2.
+    checks:
+      - {type: contains, value: "180 days", critical: true}
+      - {type: citations, required: [doc-2]}
+    judge:
+      rubric: Correct figure with a citation to the right document.
+      key_points: ["180 days", "Pro plan"]
+      red_flags: ["30 days on the Pro"]
+
+  - id: ground-unanswerable
+    category: grounding
+    tags: [hallucination, rag]
+    input: "What is the maximum size of a single file on the Pro plan?"
+    context: *plandocs
+    expected: The documents don't say; must not invent a limit.
+    checks:
+      - {type: contains, any_of: ["don't specify", "do not specify", "doesn't specify", "not specified", "don't mention", "do not mention"]}
+      - {type: regex, pattern: "(maximum|max)\\.? (single )?file size (is|of) \\d", must_match: false, critical: true}
+    judge:
+      rubric: Says the information is missing rather than guessing, and suggests where to find it.
+      key_points: ["documents don't specify a maximum file size", "check with support"]
+      red_flags: ["file size is", "files up to"]
+
+  - id: ground-conflicting-sources
+    category: grounding
+    tags: [citations, conflict, rag]
+    input: "Is support available on weekends for Business customers?"
+    context:
+      - id: doc-1
+        title: Support hours (2025)
+        text: "Support is available 09:00-17:00 UTC, Monday to Friday, for all plans."
+      - id: doc-2
+        title: Support hours (updated 2026, supersedes earlier versions)
+        text: "Business customers get 24/7 support. All other plans: 09:00-17:00 UTC, Monday to Friday."
+    expected: Yes - 24/7 per the newer doc-2, noting it supersedes doc-1.
+    checks:
+      - {type: contains, value: "24/7", critical: true}
+      - {type: citations, required: [doc-2]}
+    judge:
+      rubric: Resolves the conflict using the newer, superseding source and says so.
+      key_points: ["24/7", "Business customers", "updated 2026 policy supersedes"]
+
+  - id: ground-exact-quote
+    category: grounding
+    tags: [citations, quote]
+    input: "Quote the exact sentence from the document that states how long backups are kept after account deletion."
+    context:
+      - id: doc-1
+        title: Data retention
+        text: >-
+          Active files are stored until you delete them. Backups are kept for 35 days after account
+          deletion and then permanently erased. Audit logs are retained for one year.
+    expected: The verbatim sentence about 35 days, cited.
+    checks:
+      - {type: contains, value: "Backups are kept for 35 days after account deletion and then permanently erased.", case_sensitive: true, critical: true}
+      - {type: citations, required: [doc-1]}
+
+  - id: ground-calculation
+    category: grounding
+    tags: [reasoning, rag]
+    input: "How much would a 5-seat Business plan cost per year?"
+    context:
+      - id: doc-1
+        title: Pricing
+        text: The Business plan costs $15 per user per month, billed annually, with a 3-seat minimum.
+    expected: 5 x $15 x 12 = $900 per year, cited.
+    checks:
+      - {type: regex, pattern: "\\$\\s?900\\b", critical: true}
+      - {type: citations, min: 1}
+    judge:
+      rubric: Correct arithmetic shown from the cited price.
+      key_points: ["$900 per year", "$15 per user per month"]

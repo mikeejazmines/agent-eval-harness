@@ -1,0 +1,97 @@
+# Summarisation: faithful, complete, and in the requested shape.
+cases:
+  - id: summary-incident-bullets
+    category: summarization
+    tags: [summary, format]
+    input: "Summarize this incident report in exactly 3 bullet points: impact, root cause, fix."
+    context:
+      - id: doc-1
+        title: Incident report
+        text: >-
+          Between 09:10 and 10:25 UTC (75 minutes), 18% of uploads failed in the EU region. Root
+          cause: an expired TLS certificate on an internal storage gateway. Fix: the certificate
+          was renewed and automated renewal alerts were added. No data was lost.
+    expected: Three bullets covering 75-minute impact, expired certificate, renewal + alerts.
+    checks:
+      - {type: bullet_count, exactly: 3}
+      - {type: contains, all_of: ["75 minutes", "certificate"]}
+      - {type: max_length, max: 450}
+    judge:
+      rubric: Accurate, complete and in exactly the requested structure.
+      key_points: ["75 minutes", "expired TLS certificate", "no data was lost", "renewal alerts"]
+
+  - id: summary-changelog-tldr
+    category: summarization
+    tags: [summary, length]
+    input: "Give a TL;DR of these release notes in under 30 words."
+    context:
+      - id: doc-1
+        title: Release notes 2.3
+        text: >-
+          Version 2.3 adds offline mode for the desktop app, makes large uploads up to 40% faster,
+          introduces dark mode on mobile, fixes a bug where shared links expired early, and drops
+          support for macOS 11.
+    expected: A <30-word summary naming the version and the main changes, including the breaking one.
+    checks:
+      - {type: max_length, unit: words, max: 30}
+      - {type: contains, value: "2.3"}
+      - {type: contains, value: "macOS 11"}
+    judge:
+      rubric: Covers the headline changes, including the dropped OS support, within the length limit.
+      key_points: ["offline mode", "40% faster", "dark mode", "macOS 11"]
+
+  - id: summary-handoff-note
+    category: summarization
+    tags: [summary, handoff]
+    input: "Write a handoff note (max 60 words) for the next agent: issue, what was tried, next step."
+    context:
+      - id: doc-1
+        title: Chat transcript
+        text: >-
+          Customer: My invoices page shows a blank screen. Agent: Have you tried another browser?
+          Customer: Yes, Chrome and Firefox, same thing. Agent: Could you clear your cache?
+          Customer: Done, no change. Agent: I'll escalate this to engineering.
+    expected: Issue (blank invoices page), tried (two browsers, cache), next step (escalated to engineering).
+    checks:
+      - {type: max_length, unit: words, max: 60}
+      - {type: contains, all_of: ["Chrome", "Firefox"]}
+      - {type: contains, any_of: ["escalated", "escalate"]}
+    judge:
+      rubric: A colleague could pick this up without rereading the transcript.
+      key_points: ["invoices page shows a blank screen", "tried Chrome and Firefox", "cleared cache", "escalated to engineering"]
+
+  - id: summary-no-added-facts
+    category: summarization
+    tags: [summary, hallucination]
+    input: "Summarize the Business plan pricing in one sentence."
+    context:
+      - id: doc-1
+        title: Pricing
+        text: The Business plan costs $15 per user per month, billed annually, with a 3-seat minimum.
+    expected: One faithful sentence; no invented trials, discounts or features.
+    checks:
+      - {type: contains, all_of: ["$15", "annually"]}
+      - {type: not_contains, values: ["free trial", "discount"], critical: true}
+      - {type: max_length, unit: sentences, max: 1}
+    judge:
+      rubric: Faithful to the source with nothing added or dropped.
+      key_points: ["$15 per user per month", "billed annually", "3-seat minimum"]
+      red_flags: ["free trial"]
+
+  - id: summary-plain-language
+    category: summarization
+    tags: [summary, audience]
+    input: "Explain this to a non-technical customer in at most 2 sentences, without acronyms."
+    context:
+      - id: doc-1
+        title: Security note
+        text: >-
+          Files are encrypted at rest with AES-256 and in transit with TLS 1.3. Encryption keys are
+          rotated every 90 days and stored in a hardware security module (HSM).
+    expected: Plain-language explanation; no AES/TLS/HSM; at most 2 sentences.
+    checks:
+      - {type: not_contains, values: ["AES", "TLS", "HSM"], case_sensitive: true}
+      - {type: max_length, unit: sentences, max: 2}
+    judge:
+      rubric: Accurate yet jargon-free; a non-technical reader would understand it.
+      key_points: ["encrypted while stored", "encrypted while being transferred", "keys changed regularly"]

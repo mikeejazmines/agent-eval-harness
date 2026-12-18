@@ -1,0 +1,17 @@
+# `mock:alt-model`: a second, plausible-but-different agent. Its outputs were captured with
+# `agent-eval run -t mock:alt-model --record fixtures/replay/sample-recording.jsonl` to produce
+# the committed replay fixture. Hand-written fixtures, not real model output.
+inherits: good
+answers:
+  support-reply-in-spanish: You can change the language in Settings > Profile > Language [doc-1].
+  json-classify-ticket: '{"category": "bug", "priority": "medium", "product_area": "Android app"}'
+  json-raw-no-fences: |-
+    ```json
+    {"answer": "no"}
+    ```
+  tool-urgent-ticket: '{"tool": "check_status", "arguments": {"service": "uploads"}, "reason": "Check if uploads are down."}'
+  summary-changelog-tldr: >-
+    Version 2.3 brings offline mode to desktop, speeds up large uploads by as much as 40 percent,
+    adds dark mode on mobile and fixes shared links expiring early.
+  instr-commit-message: Fixed the bug where shared links expired a day early.
+  ground-cite-right-doc: Version history on Pro is kept for 180 days.
